@@ -2,7 +2,7 @@ from app.services.midi_parser import parse_midi
 from collections import Counter
 import mido
 
-MIDI_PATH = "..\\referencias\\"
+MIDI_PATH = "../referencias/"
 
 
 def main():

@@ -11,9 +11,9 @@ from app.services.metrics import (
 )
 from app.config import TOLERANCIA_DE_TIMING
 
-CAMINHO_REFERENCIA = "..\\referencias\\batida-simples\\batida-simples-ref.mid"
+CAMINHO_REFERENCIA = ""
 
-CAMINHO_PERFORMANCE = "..\\referencias\\batida-simples\\batida-simples-perf.mid"
+CAMINHO_PERFORMANCE = ""
 
 
 def extrair_bpm(midi_path: str) -> float:

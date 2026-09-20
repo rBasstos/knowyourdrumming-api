@@ -2,15 +2,15 @@ from pydantic import BaseModel
 
 class NoteEvent(BaseModel):
     componente: str 
-    tempo: float #ms
-    intensidade: int #(0-127)
+    tempo: float
+    intensidade: int
 
 class NoteComparison(BaseModel):
     referencia: NoteEvent | None
     performance: NoteEvent | None
     desvio_de_timing: float | None
     desvio_de_intensidade: float | None
-    status: str # "hit", "missed", "extra"
+    status: str
 
 class ComponenteMetrics(BaseModel):
     componente: str
@@ -19,23 +19,23 @@ class ComponenteMetrics(BaseModel):
     misses: int
     extras: int
     acuracia_pct: float
-    avg_desvio_de_timing: float #ms
-    std_desvio_de_timing: float #ms (Consistência)
+    avg_desvio_de_timing: float
+    std_desvio_de_timing: float 
     avg_desvio_de_intensidade: float 
     rms_desvio_de_intensidade: float
-    tendencia_temporal: str # "levemente adiantando", "levemente atrasando", "estavel"
-    tendencia_da_dinamica: str #"forte", "fraco", "consistente"
+    tendencia_temporal: str
+    tendencia_da_dinamica: str
 
 class ErrorPattern(BaseModel):
     descricao: str
     frequencia: int
-    gravidade: str  # "pequena", "media", "alta"
+    gravidade: str
     componentes_afetados: list[str]
 
 class AnaliseResponse(BaseModel):
-    overall_acuracia_pct: float #(%)
-    overall_timing_score: float #(0-100)
-    overall_dinamica_score: float #(0-100)
+    overall_acuracia_pct: float 
+    overall_timing_score: float 
+    overall_dinamica_score: float
     overall_dinamica_rms: float
     overall_score: float
     total_notas_referencia: int

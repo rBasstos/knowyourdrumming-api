@@ -19,6 +19,15 @@ __pycache__/
 Thumbs.db
 .DS_Store
 
+*.db
+*.sqlite3
+
+midis_gerados_temp/
+
 *.wav
 *.mp3
 *.mp4
+*.flac
+*.m4a
+*.mid
+*.midi
