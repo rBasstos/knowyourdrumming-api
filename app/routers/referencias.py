@@ -59,5 +59,6 @@ def obter_timeline_referencia(referencia_id: int, db: Session = Depends(get_db))
         compasso=referencia.compasso,
         duracao_ms=round(duracao_ms, 2),
         total_notas=len(notas),
+        caminho_audio=referencia.caminho_audio,
         notas=notas,
     )

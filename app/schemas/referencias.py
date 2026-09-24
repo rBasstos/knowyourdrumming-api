@@ -19,5 +19,6 @@ class ReferenciaTimelineResponse(BaseModel):
     compasso: str
     duracao_ms: float
     total_notas: int
+    caminho_audio: str | None = None
     notas: list[NoteEvent]
     model_config = ConfigDict(from_attributes=True)

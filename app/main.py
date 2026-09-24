@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.routers import referencias
 
@@ -8,7 +9,6 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Configuração do CORS (libera o acesso para o front-end)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], 
@@ -17,8 +17,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Conecta os roteadores
 app.include_router(referencias.router)
+
+app.mount("/referencias", StaticFiles(directory="referencias"), name="referencias")
+
 
 
 @app.get("/health", tags=["Monitoramento"])
