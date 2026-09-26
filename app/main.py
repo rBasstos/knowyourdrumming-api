@@ -1,8 +1,9 @@
+import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.routers import referencias
+from app.routers import referencias, analysis
 
 app = FastAPI(
     title="KnowYourDrumming API",
@@ -17,10 +18,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+os.makedirs("referencias", exist_ok=True)
+
 app.include_router(referencias.router)
+app.include_router(analysis.router)
 
 app.mount("/referencias", StaticFiles(directory="referencias"), name="referencias")
-
 
 
 @app.get("/health", tags=["Monitoramento"])

@@ -33,24 +33,18 @@ def calcular_metricas_por_componente(
         num_misses = dados["misses"]
         num_extras = dados["extras"]
 
-        acuracia = (num_hits / total_ref * 100) if total_ref > 0 else 0.0
+        denominador = total_ref + num_extras
+        acuracia = (num_hits / denominador * 100) if denominador > 0 else 0.0
 
         if hits_list:
             desvios_timing = np.array([c.desvio_de_timing for c in hits_list])
-            desvios_intensidade = np.array([c.desvio_de_intensidade for c in hits_list])
 
             # métricas de Timing
             avg_timing = float(np.mean(desvios_timing))
             std_timing = float(np.std(desvios_timing))
-
-            # métricas de Dinâmica
-            avg_intensidade = float(np.mean(desvios_intensidade))
-            rms_intensidade = float(np.sqrt(np.mean(np.square(desvios_intensidade))))
         else:
             avg_timing = 0.0
             std_timing = 0.0
-            avg_intensidade = 0.0
-            rms_intensidade = 0.0
 
         # tendências
         if avg_timing > 30:
@@ -64,13 +58,6 @@ def calcular_metricas_por_componente(
         else:
             tendencia_temporal = "estavel"
 
-        if avg_intensidade > 5:
-            tendencia_dinamica = "forte"
-        elif avg_intensidade < -5:
-            tendencia_dinamica = "fraco"
-        else:
-            tendencia_dinamica = "consistente"
-
         metricas.append(ComponenteMetrics(
             componente=componente,
             notas_totais=total_ref,
@@ -80,10 +67,7 @@ def calcular_metricas_por_componente(
             acuracia_pct=round(acuracia),
             avg_desvio_de_timing=round(avg_timing),
             std_desvio_de_timing=round(std_timing),
-            avg_desvio_de_intensidade=round(avg_intensidade),
-            rms_desvio_de_intensidade=round(rms_intensidade),
             tendencia_temporal=tendencia_temporal,
-            tendencia_da_dinamica=tendencia_dinamica,
         ))
 
     return metricas
@@ -96,8 +80,10 @@ def calcular_scores_gerais(
     
     total_ref = sum(m.notas_totais for m in metricas)
     total_hits = sum(m.hits for m in metricas)
+    total_extras = sum(m.extras for m in metricas)
 
-    overall_acuracia = (total_hits / total_ref * 100) if total_ref > 0 else 0.0
+    denominador_geral = total_ref + total_extras
+    overall_acuracia = (total_hits / denominador_geral * 100) if denominador_geral > 0 else 0.0
 
 
     desvios_timing = np.array([
@@ -114,20 +100,6 @@ def calcular_scores_gerais(
     else:
         score_timing = 0.0
 
-    desvios_intens = np.array([
-        c.desvio_de_intensidade for c in comparacoes
-        if c.status == "hit" and c.desvio_de_intensidade is not None
-    ])
-
-    if len(desvios_intens) > 0:
-        rms_geral = float(np.sqrt(np.mean(np.square(desvios_intens))))
-
-        score_dinamica = 100 * np.exp(-0.025 * rms_geral)
-        score_dinamica = float(max(0, min(100, score_dinamica)))
-    else:
-        rms_geral = 0.0
-        score_dinamica = 0.0
-
     overall_score = (
         overall_acuracia * 0.70 +
         score_timing * 0.30
@@ -136,8 +108,6 @@ def calcular_scores_gerais(
     return {
         "overall_acuracia_pct": round(overall_acuracia),
         "overall_timing_score": round(score_timing),
-        "overall_dinamica_score": round(score_dinamica),
-        "overall_dinamica_rms": round(rms_geral),
         "overall_score": round(overall_score),
         "total_notas_referencia": total_ref,
         "total_notas_performance": sum(m.hits + m.extras for m in metricas),

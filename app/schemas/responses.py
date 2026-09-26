@@ -3,13 +3,11 @@ from pydantic import BaseModel
 class NoteEvent(BaseModel):
     componente: str 
     tempo: float
-    intensidade: int
 
 class NoteComparison(BaseModel):
     referencia: NoteEvent | None
     performance: NoteEvent | None
     desvio_de_timing: float | None
-    desvio_de_intensidade: float | None
     status: str
 
 class ComponenteMetrics(BaseModel):
@@ -21,10 +19,7 @@ class ComponenteMetrics(BaseModel):
     acuracia_pct: float
     avg_desvio_de_timing: float
     std_desvio_de_timing: float 
-    avg_desvio_de_intensidade: float 
-    rms_desvio_de_intensidade: float
     tendencia_temporal: str
-    tendencia_da_dinamica: str
 
 class ErrorPattern(BaseModel):
     descricao: str
@@ -35,9 +30,8 @@ class ErrorPattern(BaseModel):
 class AnaliseResponse(BaseModel):
     overall_acuracia_pct: float 
     overall_timing_score: float 
-    overall_dinamica_score: float
-    overall_dinamica_rms: float
     overall_score: float
+    offset_ms: float                             
     total_notas_referencia: int
     total_notas_performance: int
     metricas_por_componente: list[ComponenteMetrics]

@@ -90,7 +90,6 @@ def aplicar_offset_alinhado(notas: list, offset_ms: float) -> list:
         NoteEvent(
             componente=nota.componente,
             tempo=round(nota.tempo - offset_ms, 2),
-            intensidade=nota.intensidade,
         )
         for nota in notas
     ]
@@ -136,7 +135,6 @@ def comparar_notas(
             referencia=referencia[idx_ref],
             performance=performance[idx_perf],
             desvio_de_timing=round(desvio, 2),
-            desvio_de_intensidade=performance[idx_perf].intensidade - referencia[idx_ref].intensidade,
             status="hit",
         ))
 
@@ -201,7 +199,6 @@ def comparar_notas(
             referencia=nota_ref,
             performance=nota_perf,
             desvio_de_timing=round(desvio, 2),
-            desvio_de_intensidade=nota_perf.intensidade - nota_ref.intensidade,
             status="hit",
         ))
 
@@ -212,7 +209,6 @@ def comparar_notas(
                 referencia=nota_ref,
                 performance=None,
                 desvio_de_timing=None,
-                desvio_de_intensidade=None,
                 status="missed",
             ))
 
@@ -223,7 +219,6 @@ def comparar_notas(
                 referencia=None,
                 performance=nota_perf,
                 desvio_de_timing=None,
-                desvio_de_intensidade=None,
                 status="extra",
             ))
 

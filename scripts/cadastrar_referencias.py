@@ -8,7 +8,7 @@ REFERENCIAS_PARA_CADASTRAR = [
         "compasso": "4/4",
         "dificuldade": "facil",
         "caminho_midi": "referencias/midis/batida-simples-ref.mid",
-        "caminho_audio": "referencias/audios/batida-simples-ref.mp3",
+        "caminho_audio": "referencias/audios/batida-simples-ref.wav",
     },
 ]
 

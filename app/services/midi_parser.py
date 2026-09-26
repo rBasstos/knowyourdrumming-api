@@ -25,7 +25,6 @@ def parse_midi(midi_path: str) -> list[NoteEvent]:
                 notas.append(NoteEvent(
                     tempo=round(tempo_acumulado_ms, 2),
                     componente=componente,
-                    intensidade=msg.velocity,
                 ))
 
     notas.sort(key=lambda n: n.tempo)

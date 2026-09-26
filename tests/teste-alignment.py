@@ -85,7 +85,6 @@ def main():
         print(f"    Notas esperadas: {m.notas_totais} | Acertos (Hits): {m.hits} | Perdidas (Misses): {m.misses} | Extras: {m.extras}")
         print(f"    Acurácia: {m.acuracia_pct}%")
         print(f"    Timing:   Média: {m.avg_desvio_de_timing:+.1f}ms | Consistência (Std): {m.std_desvio_de_timing:.1f}ms | Tendência: {m.tendencia_temporal}")
-        # print(f"    Dinâmica: Média: {m.avg_desvio_de_intensidade:+.1f} | RMS: {m.rms_desvio_de_intensidade:.1f} | Tendência: {m.tendencia_da_dinamica}")
 
     print()
     print("5. DIAGNÓSTICO E PADRÕES DE ERRO IDENTIFICADOS")
