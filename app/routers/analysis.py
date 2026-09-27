@@ -19,6 +19,7 @@ from app.services.metrics import (
 )
 from app.services.midi_parser import parse_midi
 from app.services.transcription import transcrever_audio_para_midi
+from app.services.feedback import gerar_feedback_llm
 
 router = APIRouter(prefix="/analise", tags=["Análise de Performance"])
 
@@ -39,6 +40,8 @@ def _executar_pipeline_comparacao(
     scores = calcular_scores_gerais(metricas, comparacoes)
     padroes = identificar_padroes_de_erro(metricas, comparacoes)
 
+    feedback_texto = gerar_feedback_llm(scores, metricas, padroes, comparacoes)
+
     return AnaliseResponse(
         overall_acuracia_pct=scores["overall_acuracia_pct"],
         overall_timing_score=scores["overall_timing_score"],
@@ -49,7 +52,7 @@ def _executar_pipeline_comparacao(
         metricas_por_componente=metricas,
         padroes_de_erro=padroes,
         comparacoes_notas=comparacoes,
-        feedback="Análise de timing e acurácia concluída com sucesso.",
+        feedback=feedback_texto,
     )
 
 

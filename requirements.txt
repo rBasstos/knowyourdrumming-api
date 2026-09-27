@@ -8,3 +8,5 @@ pydantic-settings
 pytest
 scipy
 sqlalchemy
+google-genai
+python-dotenv

@@ -2,8 +2,11 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from dotenv import load_dotenv
 
 from app.routers import referencias, analysis
+
+load_dotenv()
 
 app = FastAPI(
     title="KnowYourDrumming API",
@@ -24,7 +27,6 @@ app.include_router(referencias.router)
 app.include_router(analysis.router)
 
 app.mount("/referencias", StaticFiles(directory="referencias"), name="referencias")
-
 
 @app.get("/health", tags=["Monitoramento"])
 def health_check():

@@ -2,6 +2,7 @@ import subprocess
 import os
 import tempfile
 from pathlib import Path
+from adtof_plus_drum_transcription.core import transcribe_audio_file
 
 
 def preparar_audio_wav(input_path: str) -> str:
@@ -27,34 +28,27 @@ def transcrever_audio_para_midi(
     pasta_saida: str,
     is_mix: bool = False
 ) -> str:
-    
     os.makedirs(pasta_saida, exist_ok=True)
-
     wav_temporario = preparar_audio_wav(caminho_audio)
 
     try:
-        comando = [
-            "adtof-transcribe",
-            "--audio_path", wav_temporario,
-            "--output_path", pasta_saida,
-        ]
-
-        if not is_mix:
-            comando.append("--no-input_is_mix")
-
-        subprocess.run(comando, check=True)
-
         nome_base = Path(wav_temporario).stem
-        midi_gerado = Path(pasta_saida) / f"{nome_base}.mid"
+        caminho_midi_final = os.path.join(pasta_saida, f"{nome_base}.mid")
 
-        if not midi_gerado.exists():
+        transcribe_audio_file(
+            audio_path=wav_temporario,
+            output_path=caminho_midi_final,
+            input_is_mix=is_mix
+        )
+
+        if not os.path.exists(caminho_midi_final):
             midis = list(Path(pasta_saida).glob("*.mid"))
             if midis:
-                midi_gerado = max(midis, key=os.path.getctime)
+                caminho_midi_final = str(max(midis, key=os.path.getctime))
             else:
                 raise FileNotFoundError("Nenhum arquivo .mid foi gerado pelo modelo.")
 
-        return str(midi_gerado)
+        return str(caminho_midi_final)
 
     finally:
         if wav_temporario and os.path.exists(wav_temporario):
