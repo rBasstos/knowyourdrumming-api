@@ -31,3 +31,5 @@ midis_gerados_temp/
 *.m4a
 *.mid
 *.midi
+
+resultados_analise_casos.json

@@ -39,7 +39,6 @@ def calcular_metricas_por_componente(
         if hits_list:
             desvios_timing = np.array([c.desvio_de_timing for c in hits_list])
 
-            # métricas de Timing
             avg_timing = float(np.mean(desvios_timing))
             std_timing = float(np.std(desvios_timing))
         else:
@@ -92,17 +91,20 @@ def calcular_scores_gerais(
     ])
 
     if len(desvios_timing) > 0:
-        abs_medio = float(np.mean(np.abs(desvios_timing)))
-        std_timing = float(np.std(desvios_timing))
+        rmse_timing = float(np.sqrt(np.mean(desvios_timing ** 2)))
 
-        score_timing = 100 * np.exp(-0.01 * (abs_medio + std_timing))
+        score_timing = 100 * np.exp(-((rmse_timing / 50.0) ** 2))
+
+        if rmse_timing > 85.0:
+            score_timing = 0.0
+
         score_timing = float(max(0, min(100, score_timing)))
     else:
         score_timing = 0.0
 
     overall_score = (
-        overall_acuracia * 0.70 +
-        score_timing * 0.30
+        overall_acuracia * 0.40 +
+        score_timing * 0.60
     )
 
     return {
@@ -116,6 +118,7 @@ def calcular_scores_gerais(
 def identificar_padroes_de_erro(
     metricas: list[ComponenteMetrics],
     comparacoes: list[NoteComparison],
+    bpm: float = 120.0,
 ) -> list[ErrorPattern]:
     padroes = []
 
@@ -143,7 +146,7 @@ def identificar_padroes_de_erro(
 
         if m.std_desvio_de_timing > 30.0 and m.hits >= 4:
             padroes.append(ErrorPattern(
-                descricao=f"Suas batidas no(a) {m.componente} estão oscilando no tempo (algumas adiantadas e outras atrasadas).",
+                descricao=f"Suas batidas no(a) {m.componente} estão oscilando no tempo.",
                 frequencia=m.hits,
                 gravidade="media" if m.std_desvio_de_timing < 45 else "alta",
                 componentes_afetados=[m.componente],
@@ -169,7 +172,7 @@ def identificar_padroes_de_erro(
                 componentes_afetados=[m.componente],
             ))
 
-    # padrões entre peças
+    # padrões de coordenação entre peças
     # --------------------------------------------------------------------------------
     hits_ordenados = sorted(
         [c for c in comparacoes if c.status == "hit"],
@@ -177,35 +180,55 @@ def identificar_padroes_de_erro(
     )
 
     if len(hits_ordenados) >= 2:
-        from collections import defaultdict
-        pares = defaultdict(list)
+        duracao_beat_ms = 60000.0 / bpm
+        JANELA_COORDENACAO_MS = duracao_beat_ms * 0.5
 
-        for i in range(1, len(hits_ordenados)):
-            comp_anterior = hits_ordenados[i - 1].referencia.componente
-            comp_atual = hits_ordenados[i].referencia.componente
-            desvio = hits_ordenados[i].desvio_de_timing
+        pares_desvio_seguinte = defaultdict(list)
 
-            if comp_anterior != comp_atual:
-                pares[(comp_anterior, comp_atual)].append(desvio)
+        for i, h1 in enumerate(hits_ordenados):
+            comp_Y = h1.referencia.componente
+            tempo_Y = h1.referencia.tempo
+
+            for h2 in hits_ordenados[i + 1:]:
+                comp_X = h2.referencia.componente
+                tempo_X = h2.referencia.tempo
+
+                if comp_X == comp_Y:
+                    continue
+
+                dt = tempo_X - tempo_Y
+
+                if dt <= 0:
+                    continue
+
+                if dt > JANELA_COORDENACAO_MS:
+                    break
+
+                pares_desvio_seguinte[(comp_Y, comp_X)].append(h2.desvio_de_timing)
 
         medias_gerais = {m.componente: m.avg_desvio_de_timing for m in metricas}
 
-        for (comp_anterior, comp_atual), desvios in pares.items():
-            if len(desvios) < 3:
+        for (comp_Y, comp_X), desvios in pares_desvio_seguinte.items():
+            if len(desvios) < 2:
                 continue
 
             desvios_np = np.array(desvios)
-            media_par = float(np.mean(desvios_np))
-            media_geral = medias_gerais.get(comp_atual, 0.0)
-            diferenca = media_par - media_geral
 
-            if abs(diferenca) > 15.0:
-                verbo = "atrasar" if diferenca > 0 else "adiantar"
+            mesmo_sentido = bool(np.all(desvios_np > 0) or np.all(desvios_np < 0))
+            if not mesmo_sentido:
+                continue
+
+            media_desvio_X = float(np.mean(desvios_np))
+            media_geral_X = medias_gerais.get(comp_X, 0.0)
+            diferenca = media_desvio_X - media_geral_X
+
+            if abs(media_desvio_X) > 20.0 and abs(diferenca) > 15.0:
+                verbo = "atrasar" if media_desvio_X > 0 else "adiantar"
                 padroes.append(ErrorPattern(
-                    descricao=f"Dificuldade de coordenação: você costuma {verbo} o(a) {comp_atual} logo após tocar o(a) {comp_anterior}.",
+                    descricao=f"Você costuma {verbo} o(a) {comp_X} após tocar o(a) {comp_Y}.",
                     frequencia=len(desvios),
-                    gravidade="media" if abs(diferenca) < 25 else "alta",
-                    componentes_afetados=[comp_anterior, comp_atual],
+                    gravidade="media" if abs(media_desvio_X) < 35 else "alta",
+                    componentes_afetados=[comp_Y, comp_X],
                 ))
 
     return padroes

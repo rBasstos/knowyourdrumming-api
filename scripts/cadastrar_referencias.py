@@ -6,7 +6,7 @@ REFERENCIAS_PARA_CADASTRAR = [
         "titulo": "Batida de Rock Simples",
         "bpm": 120.0,
         "compasso": "4/4",
-        "dificuldade": "facil",
+        "dificuldade": "basico",
         "caminho_midi": "referencias/midis/batida-simples-ref.mid",
         "caminho_audio": "referencias/audios/batida-simples-ref.wav",
     },

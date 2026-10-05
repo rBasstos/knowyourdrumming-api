@@ -30,10 +30,60 @@ def _notas_para_sinal(notas: list[NoteEvent], duracao_ms: float, resolucao_ms: f
     return sinal_suavizado
 
 
+def _contar_hits_rapido(
+    referencia: list[NoteEvent],
+    performance: list[NoteEvent],
+    tolerancia_ms: float,
+) -> int:
+    """Contagem rápida de hits para validação de offsets candidatos."""
+    refs_usadas = set()
+    perfs_usadas = set()
+    hits = 0
+
+    candidatos = []
+    for i, nr in enumerate(referencia):
+        for j, np_ in enumerate(performance):
+            if np_.componente != nr.componente:
+                continue
+            desvio = abs(np_.tempo - nr.tempo)
+            if desvio <= tolerancia_ms:
+                candidatos.append((desvio, i, j))
+
+    candidatos.sort()
+
+    for desvio, i, j in candidatos:
+        if i not in refs_usadas and j not in perfs_usadas:
+            refs_usadas.add(i)
+            perfs_usadas.add(j)
+            hits += 1
+
+    return hits
+
+
+def _encontrar_picos(correlacao: np.ndarray, n_picos: int, dist_minima: int) -> list[int]:
+    """Encontra os N maiores picos da correlação, respeitando distância mínima entre eles."""
+    picos = []
+    corr_trabalho = correlacao.copy()
+
+    for _ in range(n_picos):
+        idx = int(np.argmax(corr_trabalho))
+        if corr_trabalho[idx] <= 0:
+            break
+        picos.append(idx)
+
+        inicio = max(0, idx - dist_minima)
+        fim = min(len(corr_trabalho), idx + dist_minima + 1)
+        corr_trabalho[inicio:fim] = 0
+
+    return picos
+
+
 def alinhar_offset(
     referencia: list,
     performance: list,
     resolucao_ms: float = 10.0,
+    n_candidatos: int = 10,
+    tolerancia_validacao_ms: float = TOLERANCIA_DE_TIMING,
 ) -> float:
     if not referencia or not performance:
         return 0.0
@@ -46,12 +96,40 @@ def alinhar_offset(
     sinal_perf = _notas_para_sinal(performance, duracao_total, resolucao_ms)
 
     correlacao = correlate(sinal_perf, sinal_ref, mode="full", method="fft")
-    pico_idx = int(np.argmax(correlacao))
+    centro = len(sinal_ref) - 1
 
-    offset_bins = pico_idx - (len(sinal_ref) - 1)
-    offset_ms = offset_bins * resolucao_ms
+    # Encontrar os N melhores picos (distância mínima de 100ms entre picos)
+    dist_minima_bins = max(1, int(100.0 / resolucao_ms))
+    picos = _encontrar_picos(correlacao, n_candidatos, dist_minima_bins)
 
-    return offset_ms
+    if not picos:
+        return 0.0
+
+    # Se só tiver 1 pico, usar direto (sem custo extra de validação)
+    if len(picos) == 1:
+        offset_bins = picos[0] - centro
+        return offset_bins * resolucao_ms
+
+    # Validar cada candidato contando hits reais
+    melhor_offset_ms = 0.0
+    melhor_hits = -1
+
+    for pico_idx in picos:
+        offset_bins = pico_idx - centro
+        offset_ms = offset_bins * resolucao_ms
+
+        notas_ajustadas = [
+            NoteEvent(componente=n.componente, tempo=round(n.tempo - offset_ms, 2))
+            for n in performance
+        ]
+
+        hits = _contar_hits_rapido(referencia, notas_ajustadas, tolerancia_validacao_ms)
+
+        if hits > melhor_hits:
+            melhor_hits = hits
+            melhor_offset_ms = offset_ms
+
+    return melhor_offset_ms
 
 
 def _calcular_ioi_por_nota(referencia: list[NoteEvent]) -> dict[int, float]:

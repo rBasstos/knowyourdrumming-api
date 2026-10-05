@@ -27,6 +27,7 @@ router = APIRouter(prefix="/analise", tags=["Análise de Performance"])
 def _executar_pipeline_comparacao(
     caminho_midi_ref: str, 
     caminho_midi_perf: str,
+    bpm: float = 120.0,
 ) -> AnaliseResponse:
     notas_ref = parse_midi(caminho_midi_ref)
     notas_perf = parse_midi(caminho_midi_perf)
@@ -38,7 +39,7 @@ def _executar_pipeline_comparacao(
 
     metricas = calcular_metricas_por_componente(comparacoes)
     scores = calcular_scores_gerais(metricas, comparacoes)
-    padroes = identificar_padroes_de_erro(metricas, comparacoes)
+    padroes = identificar_padroes_de_erro(metricas, comparacoes, bpm=bpm)
 
     feedback_texto = gerar_feedback_llm(scores, metricas, padroes, comparacoes)
 
@@ -97,6 +98,7 @@ def analisar_performance_audio(
         resultado = _executar_pipeline_comparacao(
             caminho_midi_ref=referencia.caminho_midi,
             caminho_midi_perf=midi_gerado_path,
+            bpm=referencia.bpm,
         )
         return resultado
 
