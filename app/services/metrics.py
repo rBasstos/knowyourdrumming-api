@@ -55,7 +55,10 @@ def calcular_metricas_por_componente(
         elif avg_timing < -18:
             tendencia_temporal = "adiantando levemente"
         else:
-            tendencia_temporal = "estavel"
+            if std_timing > 30.0:
+                tendencia_temporal = "oscilante"
+            else:
+                tendencia_temporal = "estavel"
 
         metricas.append(ComponenteMetrics(
             componente=componente,
@@ -222,7 +225,7 @@ def identificar_padroes_de_erro(
             media_geral_X = medias_gerais.get(comp_X, 0.0)
             diferenca = media_desvio_X - media_geral_X
 
-            if abs(media_desvio_X) > 20.0 and abs(diferenca) > 15.0:
+            if abs(media_desvio_X) > 18.0 and abs(diferenca) > 15.0:
                 verbo = "atrasar" if media_desvio_X > 0 else "adiantar"
                 padroes.append(ErrorPattern(
                     descricao=f"Você costuma {verbo} o(a) {comp_X} após tocar o(a) {comp_Y}.",
